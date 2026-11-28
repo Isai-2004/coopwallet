@@ -1,0 +1,25 @@
+# .NET
+bin/
+obj/
+*.db
+*.db-shm
+*.db-wal
+.env
+*.user
+.vs/
+TestResults/
+publish/
+
+# Android
+mobile/.gradle/
+mobile/build/
+mobile/app/build/
+mobile/local.properties
+mobile/.idea/
+mobile/app/google-services.json
+*.apk
+*.aab
+*.keystore
+*.jks
+.DS_Store
+firebase-service-account*.json

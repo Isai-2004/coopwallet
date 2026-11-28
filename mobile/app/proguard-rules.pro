@@ -1,0 +1,1 @@
+-keep class hn.coopwallet.app.data.api.** { *; }
