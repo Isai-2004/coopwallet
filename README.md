@@ -6,6 +6,16 @@ transfieran a otros socios con OTP y soliciten préstamos, respaldada por una **
 
 ![Arquitectura](docs/arquitectura.png)
 
+## URLs públicas
+
+| Recurso | URL |
+|---|---|
+| API | https://coopwallet-api-d347s.azurewebsites.net |
+| Swagger | https://coopwallet-api-d347s.azurewebsites.net/swagger |
+| Estado | https://coopwallet-api-d347s.azurewebsites.net/health |
+
+Está en planes gratuitos: si lleva rato sin uso, la primera petición puede tardar mientras despiertan la API y la base de datos.
+
 ## Estructura del repositorio
 
 ```
@@ -66,8 +76,8 @@ dotnet run --project src/CoopWallet.Api --launch-profile http
 ## Ejecutar la app Android
 
 1. Abra la carpeta `mobile` en **Android Studio** y deje que sincronice Gradle.
-2. La URL de la API está en `mobile/gradle.properties` → `API_BASE_URL`. Por defecto `http://10.0.2.2:5080/` (el localhost de la PC visto desde el emulador).
-   Para producción cámbiela por `https://<su-app>.azurewebsites.net/`.
+2. La URL de la API está en `mobile/gradle.properties` → `API_BASE_URL`. Apunta a la API publicada en Azure.
+   Para usar la API local desde el emulador cámbiela por `http://10.0.2.2:5080/` (el localhost de la PC).
 3. Ejecute en un emulador con huella configurada (Settings → Security → Fingerprint) o en un teléfono.
 4. APK instalable: **Build → Build App Bundle(s) / APK(s) → Build APK(s)** (`mobile/app/build/outputs/apk/`).
 5. Notificaciones push (opcional): cree un proyecto en Firebase, agregue la app `hn.coopwallet.app`, copie `google-services.json`
@@ -221,7 +231,7 @@ erDiagram
 ## Despliegue en Azure (Azure for Students, sin costo)
 
 1. **Base de datos:** Azure SQL Database con la oferta gratuita (*free offer*). Copie la cadena de conexión ADO.NET.
-2. **API:** App Service (Linux, plan F1 gratuito o B1 con créditos de estudiante), runtime .NET 10.
+2. **API:** App Service (Linux, plan F1 gratuito), runtime .NET 10.
    ```bash
    cd api
    dotnet publish src/CoopWallet.Api -c Release -o publish
@@ -229,7 +239,9 @@ erDiagram
    az webapp deploy --resource-group <rg> --name <app> --src-path publish.zip
    ```
 3. En App Service → **Variables de entorno**: `Jwt__Key`, `Database__Provider=SqlServer`, `ConnectionStrings__Default`, `Smtp__*`.
+   Agregue `ConnectRetryCount=8;ConnectRetryInterval=10;` a la cadena de conexión: la base gratuita se pausa sin uso y tarda en despertar.
    La API aplica las migraciones automáticamente al arrancar. HTTPS lo provee Azure (`https://<app>.azurewebsites.net`).
+   Despliegue actual: base de datos en `francecentral` y API en `norwayeast` (las regiones permitidas dependen de la suscripción de estudiante).
 4. Cambie `API_BASE_URL` en `mobile/gradle.properties` y genere el APK.
 
 ## Pruebas

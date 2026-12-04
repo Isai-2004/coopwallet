@@ -20,7 +20,9 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(o =>
         {
             if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
-                o.UseSqlServer(cs, sql => sql.EnableRetryOnFailure(3).MigrationsHistoryTable("__EFMigrationsHistory"));
+                // Sin EnableRetryOnFailure: no admite las transacciones manuales de UnitOfWork (transferencias).
+                // Los reintentos al abrir la conexión se configuran en la cadena (ConnectRetryCount / ConnectRetryInterval).
+                o.UseSqlServer(cs, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory"));
             else
                 o.UseSqlite(cs);
         });
