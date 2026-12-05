@@ -3,6 +3,7 @@ using CoopWallet.Infrastructure.Persistence;
 using CoopWallet.Infrastructure.Repositories;
 using CoopWallet.Infrastructure.Security;
 using CoopWallet.Infrastructure.Services;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,6 +12,16 @@ namespace CoopWallet.Infrastructure;
 
 public static class DependencyInjection
 {
+    // Errores transitorios de Azure SQL al conectar (40613 = base pausada o reanudándose). Espera total ~3 minutos.
+    private static readonly SqlRetryLogicBaseProvider SqlOpenRetry = SqlConfigurableRetryFactory.CreateExponentialRetryProvider(
+        new SqlRetryLogicOption
+        {
+            NumberOfTries = 10,
+            DeltaTime = TimeSpan.FromSeconds(5),
+            MaxTimeInterval = TimeSpan.FromSeconds(30),
+            TransientErrors = [40613, 40197, 40501, 49918, 49919, 49920, 4060, 4221, 10928, 10929, 10053, 10054, 10060, 233, 64, 20]
+        });
+
     /// <summary>Registra EF Core (SQLite o SQL Server según Database__Provider), repositorios y servicios externos.</summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
@@ -21,8 +32,10 @@ public static class DependencyInjection
         {
             if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
                 // Sin EnableRetryOnFailure: no admite las transacciones manuales de UnitOfWork (transferencias).
-                // Los reintentos al abrir la conexión se configuran en la cadena (ConnectRetryCount / ConnectRetryInterval).
-                o.UseSqlServer(cs, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory"));
+                // En su lugar se reintenta solo la APERTURA de la conexión: la base gratuita de Azure SQL se pausa
+                // sin uso y responde 40613 ("no disponible") mientras despierta. Los comandos no se reintentan.
+                o.UseSqlServer(new SqlConnection(cs) { RetryLogicProvider = SqlOpenRetry }, contextOwnsConnection: true,
+                    sql => sql.MigrationsHistoryTable("__EFMigrationsHistory"));
             else
                 o.UseSqlite(cs);
         });
