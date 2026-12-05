@@ -15,15 +15,17 @@ object ApiClient {
             level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
             redactHeader("Authorization")
         }
+        // Tiempos amplios: en el plan gratuito de Azure la API y la base de datos se duermen sin uso,
+        // y la primera petición puede tardar 1-3 minutos mientras despiertan.
         val refreshClient = OkHttpClient.Builder()
-            .connectTimeout(20, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build()
+            .connectTimeout(30, TimeUnit.SECONDS).readTimeout(180, TimeUnit.SECONDS).build()
 
         val client = OkHttpClient.Builder()
             .addInterceptor(AuthInterceptor(store))
             .authenticator(TokenAuthenticator(store, baseUrl, refreshClient))
             .addInterceptor(logging)
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(180, TimeUnit.SECONDS)
             .build()
 
         return Retrofit.Builder()

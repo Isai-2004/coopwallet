@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import hn.coopwallet.app.data.CoopRepository
 import hn.coopwallet.app.data.api.*
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -42,11 +43,19 @@ class TransferViewModel(private val repo: CoopRepository) : ViewModel() {
         }
     }
 
+    private var busqueda: Job? = null
+
+    /** Se llama en cada tecla: solo vale la respuesta del número que sigue escrito (las anteriores llegan tarde y se ignoran). */
     fun buscarDestinatario() {
         destinatario = null
-        if (destino.length < 6) return
-        viewModelScope.launch {
-            repo.destinatario(destino).onSuccess { destinatario = it; error = null }.onFailure { error = it.message }
+        error = null
+        busqueda?.cancel()
+        val numero = destino.trim()
+        if (numero.length < 6) return
+        busqueda = viewModelScope.launch {
+            repo.destinatario(numero)
+                .onSuccess { if (destino.trim() == numero) destinatario = it }
+                .onFailure { if (destino.trim() == numero) error = it.message }
         }
     }
 
